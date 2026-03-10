@@ -1,7 +1,12 @@
 import { cleanup, fireEvent, screen } from "@testing-library/react";
 import { afterEach, describe, expect, it } from "vitest";
 
-import { closeDialog, mockDialogSupport, openDialog, renderDialog } from "./dialog-test-utils";
+import {
+  closeDialog,
+  mockDialogSupport,
+  openDialog,
+  renderDialog
+} from "./dialog-test-utils";
 
 describe("Dialog fallback mode", () => {
   afterEach(() => {
@@ -10,7 +15,9 @@ describe("Dialog fallback mode", () => {
 
   it("renders the fallback path instead of a native dialog", async () => {
     const support = mockDialogSupport(false);
-    const { user, container } = renderDialog({ contentClassName: "fallback-content" });
+    const { user, container } = renderDialog({
+      contentClassName: "fallback-content"
+    });
 
     await openDialog(user);
 

@@ -1,4 +1,5 @@
-import { createRef, type ComponentProps, type ReactNode } from "react";
+import { type ComponentProps, type ReactNode, createRef } from "react";
+
 import { render } from "@testing-library/react";
 import userEvent from "@testing-library/user-event";
 import { vi } from "vitest";
@@ -43,7 +44,11 @@ export function renderDialog(options: RenderDialogOptions = {}) {
         {...options.triggerProps}
       >
         {options.triggerAsChild ? (
-          <button className="custom-trigger" data-testid="custom-trigger" type="button">
+          <button
+            className="custom-trigger"
+            data-testid="custom-trigger"
+            type="button"
+          >
             Open Dialog
           </button>
         ) : (
@@ -57,7 +62,11 @@ export function renderDialog(options: RenderDialogOptions = {}) {
         data-testid="dialog-content"
         {...options.contentProps}
       >
-        {options.title === undefined ? <Dialog.Title>My Dialog</Dialog.Title> : options.title}
+        {options.title === undefined ? (
+          <Dialog.Title>My Dialog</Dialog.Title>
+        ) : (
+          options.title
+        )}
         {options.description === undefined ? (
           <Dialog.Description>Example dialog content</Dialog.Description>
         ) : (
@@ -66,7 +75,11 @@ export function renderDialog(options: RenderDialogOptions = {}) {
         <div>{options.children ?? "Body copy"}</div>
         <Dialog.Close asChild={options.closeAsChild}>
           {options.closeAsChild ? (
-            <button className="custom-close" data-testid="custom-close" type="button">
+            <button
+              className="custom-close"
+              data-testid="custom-close"
+              type="button"
+            >
               Close Dialog
             </button>
           ) : (
@@ -87,17 +100,27 @@ export function renderDialog(options: RenderDialogOptions = {}) {
 }
 
 export async function openDialog(user: ReturnType<typeof userEvent.setup>) {
-  await user.click(document.querySelector('[data-testid="custom-trigger"]') ?? document.querySelector('button[aria-controls]') as Element);
+  await user.click(
+    document.querySelector('[data-testid="custom-trigger"]') ??
+      (document.querySelector("button[aria-controls]") as Element)
+  );
 }
 
 export async function closeDialog(user: ReturnType<typeof userEvent.setup>) {
-  await user.click(document.querySelector('[data-testid="custom-close"]') ?? document.querySelector('button:not([aria-controls])') as Element);
+  await user.click(
+    document.querySelector('[data-testid="custom-close"]') ??
+      (document.querySelector("button:not([aria-controls])") as Element)
+  );
 }
 
 export function getDialogElements() {
   return {
-    trigger: document.querySelector('[data-testid="custom-trigger"]') ?? document.querySelector('button[aria-controls]'),
+    trigger:
+      document.querySelector('[data-testid="custom-trigger"]') ??
+      document.querySelector("button[aria-controls]"),
     content: document.querySelector('[role="dialog"]'),
-    close: document.querySelector('[data-testid="custom-close"]') ?? document.querySelector('button:not([aria-controls])')
+    close:
+      document.querySelector('[data-testid="custom-close"]') ??
+      document.querySelector("button:not([aria-controls])")
   };
 }

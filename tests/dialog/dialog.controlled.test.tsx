@@ -3,6 +3,7 @@ import userEvent from "@testing-library/user-event";
 import { afterEach, describe, expect, it, vi } from "vitest";
 
 import { Dialog } from "../../src";
+
 import { mockDialogSupport } from "./dialog-test-utils";
 
 describe.each([

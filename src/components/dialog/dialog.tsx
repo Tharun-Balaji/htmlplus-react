@@ -1,15 +1,16 @@
 import {
   Children,
-  cloneElement,
-  createContext,
-  forwardRef,
-  isValidElement,
   type ComponentPropsWithoutRef,
   type HTMLAttributes,
   type MutableRefObject,
   type ReactElement,
   type ReactNode,
   type Ref,
+  cloneElement,
+  createContext,
+  forwardRef,
+  isValidElement,
+  useCallback,
   useContext,
   useEffect,
   useId,
@@ -74,7 +75,9 @@ function renderAsChild<T extends HTMLElement>(
   return cloneElement(child as ReactElement, {
     ...props,
     ...childProps,
-    className: [props.className, childProps.className].filter(Boolean).join(" "),
+    className: [props.className, childProps.className]
+      .filter(Boolean)
+      .join(" "),
     onClick: (event: React.MouseEvent<T>) => {
       props.onClick?.(event);
       childProps.onClick?.(event);
@@ -90,7 +93,12 @@ type DialogRootProps = {
   onOpenChange?: (open: boolean) => void;
 };
 
-function DialogRoot({ children, open, defaultOpen = false, onOpenChange }: DialogRootProps) {
+function DialogRoot({
+  children,
+  open,
+  defaultOpen = false,
+  onOpenChange
+}: DialogRootProps) {
   const [uncontrolledOpen, setUncontrolledOpen] = useState(defaultOpen);
   const isControlled = open !== undefined;
   const currentOpen = isControlled ? open : uncontrolledOpen;
@@ -99,13 +107,16 @@ function DialogRoot({ children, open, defaultOpen = false, onOpenChange }: Dialo
   const titleId = useId();
   const descriptionId = useId();
 
-  const setOpen = (nextOpen: boolean) => {
-    if (!isControlled) {
-      setUncontrolledOpen(nextOpen);
-    }
+  const setOpen = useCallback(
+    (nextOpen: boolean) => {
+      if (!isControlled) {
+        setUncontrolledOpen(nextOpen);
+      }
 
-    onOpenChange?.(nextOpen);
-  };
+      onOpenChange?.(nextOpen);
+    },
+    [isControlled, onOpenChange]
+  );
 
   const context = useMemo<DialogContextValue>(
     () => ({
@@ -117,121 +128,150 @@ function DialogRoot({ children, open, defaultOpen = false, onOpenChange }: Dialo
       descriptionId,
       triggerRef
     }),
-    [contentId, currentOpen, descriptionId, titleId]
+    [contentId, currentOpen, descriptionId, setOpen, titleId]
   );
 
-  return <DialogContext.Provider value={context}>{children}</DialogContext.Provider>;
+  return (
+    <DialogContext.Provider value={context}>{children}</DialogContext.Provider>
+  );
 }
 
 type ButtonLikeProps = ComponentPropsWithoutRef<"button"> & {
   asChild?: boolean;
 };
 
-const DialogTrigger = forwardRef<HTMLElement, ButtonLikeProps>(function DialogTrigger(
-  { asChild, children, onClick, ...props },
-  forwardedRef
-) {
-  const context = useDialogContext("Dialog.Trigger");
-  const triggerProps: SlotProps<HTMLElement> = {
-    ...props,
-    children,
-    "aria-controls": context.contentId,
-    "aria-expanded": context.open,
-    onClick: (event) => {
-      onClick?.(event as never);
-      context.setOpen(true);
-    }
-  };
-
-  if (asChild) {
-    return renderAsChild(children, triggerProps, composeRefs(forwardedRef, context.triggerRef));
-  }
-
-  return (
-    <button
-      {...props}
-      ref={composeRefs(forwardedRef, context.triggerRef as Ref<HTMLElement>)}
-      type="button"
-      aria-controls={context.contentId}
-      aria-expanded={context.open}
-      onClick={(event) => {
-        onClick?.(event);
+const DialogTrigger = forwardRef<HTMLElement, ButtonLikeProps>(
+  function DialogTrigger(
+    { asChild, children, onClick, ...props },
+    forwardedRef
+  ) {
+    const context = useDialogContext("Dialog.Trigger");
+    const triggerProps: SlotProps<HTMLElement> = {
+      ...props,
+      children,
+      "aria-controls": context.contentId,
+      "aria-expanded": context.open,
+      onClick: (event) => {
+        onClick?.(event as never);
         context.setOpen(true);
-      }}
-    >
-      {children}
-    </button>
-  );
-});
+      }
+    };
+
+    if (asChild) {
+      return renderAsChild(
+        children,
+        triggerProps,
+        composeRefs(forwardedRef, context.triggerRef)
+      );
+    }
+
+    return (
+      <button
+        {...props}
+        ref={composeRefs(forwardedRef, context.triggerRef as Ref<HTMLElement>)}
+        type="button"
+        aria-controls={context.contentId}
+        aria-expanded={context.open}
+        onClick={(event) => {
+          onClick?.(event);
+          context.setOpen(true);
+        }}
+      >
+        {children}
+      </button>
+    );
+  }
+);
 
 type ContentProps = ComponentPropsWithoutRef<"div">;
 
-const DialogContent = forwardRef<HTMLElement, ContentProps>(function DialogContent(
-  { children, onKeyDown, ...props },
-  forwardedRef
-) {
-  const context = useDialogContext("Dialog.Content");
+const DialogContent = forwardRef<HTMLElement, ContentProps>(
+  function DialogContent({ children, onKeyDown, ...props }, forwardedRef) {
+    const context = useDialogContext("Dialog.Content");
 
-  useEffect(() => {
-    if (!context.open) {
-      return;
-    }
-
-    const handleEscape = (event: KeyboardEvent) => {
-      if (event.key === "Escape") {
-        context.setOpen(false);
-        context.triggerRef.current?.focus();
+    useEffect(() => {
+      if (!context.open) {
+        return;
       }
-    };
 
-    const handleOutsideClick = (event: MouseEvent) => {
-      const target = event.target as Node | null;
-      const content = document.getElementById(context.contentId);
-
-      if (content && target && !content.contains(target)) {
-        context.setOpen(false);
-        context.triggerRef.current?.focus();
-      }
-    };
-
-    document.addEventListener("keydown", handleEscape);
-
-    if (context.mode === "fallback") {
-      document.addEventListener("mousedown", handleOutsideClick);
-    }
-
-    return () => {
-      document.removeEventListener("keydown", handleEscape);
-      document.removeEventListener("mousedown", handleOutsideClick);
-    };
-  }, [context]);
-
-  useEffect(() => {
-    if (context.open) {
-      document.getElementById(context.contentId)?.focus();
-    }
-  }, [context.contentId, context.open]);
-
-  if (!context.open) {
-    return null;
-  }
-
-  if (context.mode === "native") {
-    return (
-      <dialog
-        {...props}
-        ref={forwardedRef as Ref<HTMLDialogElement>}
-        id={context.contentId}
-        role="dialog"
-        aria-labelledby={context.titleId}
-        aria-describedby={context.descriptionId}
-        open
-        tabIndex={-1}
-        onCancel={(event) => {
-          event.preventDefault();
+      const handleEscape = (event: KeyboardEvent) => {
+        if (event.key === "Escape") {
           context.setOpen(false);
           context.triggerRef.current?.focus();
-        }}
+        }
+      };
+
+      const handleOutsideClick = (event: MouseEvent) => {
+        const target = event.target as Node | null;
+        const content = document.getElementById(context.contentId);
+
+        if (content && target && !content.contains(target)) {
+          context.setOpen(false);
+          context.triggerRef.current?.focus();
+        }
+      };
+
+      document.addEventListener("keydown", handleEscape);
+
+      if (context.mode === "fallback") {
+        document.addEventListener("mousedown", handleOutsideClick);
+      }
+
+      return () => {
+        document.removeEventListener("keydown", handleEscape);
+        document.removeEventListener("mousedown", handleOutsideClick);
+      };
+    }, [context]);
+
+    useEffect(() => {
+      if (context.open) {
+        document.getElementById(context.contentId)?.focus();
+      }
+    }, [context.contentId, context.open]);
+
+    if (!context.open) {
+      return null;
+    }
+
+    if (context.mode === "native") {
+      return (
+        <dialog
+          {...props}
+          ref={forwardedRef as Ref<HTMLDialogElement>}
+          id={context.contentId}
+          role="dialog"
+          aria-labelledby={context.titleId}
+          aria-describedby={context.descriptionId}
+          open
+          tabIndex={-1}
+          onCancel={(event) => {
+            event.preventDefault();
+            context.setOpen(false);
+            context.triggerRef.current?.focus();
+          }}
+          onKeyDown={(event) => {
+            onKeyDown?.(event);
+            if (event.key === "Escape") {
+              context.setOpen(false);
+              context.triggerRef.current?.focus();
+            }
+          }}
+        >
+          {children}
+        </dialog>
+      );
+    }
+
+    return (
+      <div
+        {...props}
+        ref={forwardedRef as Ref<HTMLDivElement>}
+        id={context.contentId}
+        role="dialog"
+        data-dialog-mode="fallback"
+        aria-labelledby={context.titleId}
+        aria-describedby={context.descriptionId}
+        tabIndex={-1}
         onKeyDown={(event) => {
           onKeyDown?.(event);
           if (event.key === "Escape") {
@@ -241,43 +281,20 @@ const DialogContent = forwardRef<HTMLElement, ContentProps>(function DialogConte
         }}
       >
         {children}
-      </dialog>
+      </div>
     );
   }
-
-  return (
-    <div
-      {...props}
-      ref={forwardedRef as Ref<HTMLDivElement>}
-      id={context.contentId}
-      role="dialog"
-      data-dialog-mode="fallback"
-      aria-labelledby={context.titleId}
-      aria-describedby={context.descriptionId}
-      tabIndex={-1}
-      onKeyDown={(event) => {
-        onKeyDown?.(event);
-        if (event.key === "Escape") {
-          context.setOpen(false);
-          context.triggerRef.current?.focus();
-        }
-      }}
-    >
-      {children}
-    </div>
-  );
-});
+);
 
 type HeadingProps = ComponentPropsWithoutRef<"h2">;
 
-const DialogTitle = forwardRef<HTMLHeadingElement, HeadingProps>(function DialogTitle(
-  props,
-  forwardedRef
-) {
-  const context = useDialogContext("Dialog.Title");
+const DialogTitle = forwardRef<HTMLHeadingElement, HeadingProps>(
+  function DialogTitle(props, forwardedRef) {
+    const context = useDialogContext("Dialog.Title");
 
-  return <h2 {...props} ref={forwardedRef} id={context.titleId} />;
-});
+    return <h2 {...props} ref={forwardedRef} id={context.titleId} />;
+  }
+);
 
 type DescriptionProps = ComponentPropsWithoutRef<"p">;
 
@@ -289,44 +306,43 @@ const DialogDescription = forwardRef<HTMLParagraphElement, DescriptionProps>(
   }
 );
 
-const DialogClose = forwardRef<HTMLElement, ButtonLikeProps>(function DialogClose(
-  { asChild, children, onClick, ...props },
-  forwardedRef
-) {
-  const context = useDialogContext("Dialog.Close");
-  const handleClick = (event: React.MouseEvent<HTMLElement>) => {
-    onClick?.(event as never);
-    context.setOpen(false);
-    context.triggerRef.current?.focus();
-  };
+const DialogClose = forwardRef<HTMLElement, ButtonLikeProps>(
+  function DialogClose({ asChild, children, onClick, ...props }, forwardedRef) {
+    const context = useDialogContext("Dialog.Close");
+    const handleClick = (event: React.MouseEvent<HTMLElement>) => {
+      onClick?.(event as never);
+      context.setOpen(false);
+      context.triggerRef.current?.focus();
+    };
 
-  if (asChild) {
-    return renderAsChild(
-      children,
-      {
-        ...props,
+    if (asChild) {
+      return renderAsChild(
         children,
-        onClick: handleClick
-      },
-      forwardedRef
+        {
+          ...props,
+          children,
+          onClick: handleClick
+        },
+        forwardedRef
+      );
+    }
+
+    return (
+      <button
+        {...props}
+        ref={forwardedRef as Ref<HTMLButtonElement>}
+        type="button"
+        onClick={(event) => {
+          onClick?.(event);
+          context.setOpen(false);
+          context.triggerRef.current?.focus();
+        }}
+      >
+        {children}
+      </button>
     );
   }
-
-  return (
-    <button
-      {...props}
-      ref={forwardedRef as Ref<HTMLButtonElement>}
-      type="button"
-      onClick={(event) => {
-        onClick?.(event);
-        context.setOpen(false);
-        context.triggerRef.current?.focus();
-      }}
-    >
-      {children}
-    </button>
-  );
-});
+);
 
 export const Dialog = Object.assign(DialogRoot, {
   Trigger: DialogTrigger,
