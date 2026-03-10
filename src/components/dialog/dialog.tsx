@@ -49,7 +49,7 @@ function composeRefs<T>(...refs: Array<Ref<T> | undefined>) {
       if (typeof ref === "function") {
         ref(node);
       } else if (ref) {
-        (ref as RefObject<T | null>).current = node;
+        ref.current = node;
       }
     }
   };
