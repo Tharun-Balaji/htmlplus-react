@@ -2,10 +2,10 @@ import {
   Children,
   type ComponentPropsWithoutRef,
   type HTMLAttributes,
-  type MutableRefObject,
   type ReactElement,
   type ReactNode,
   type Ref,
+  type RefObject,
   cloneElement,
   createContext,
   forwardRef,
@@ -28,7 +28,7 @@ type DialogContextValue = {
   contentId: string;
   titleId: string;
   descriptionId: string;
-  triggerRef: MutableRefObject<HTMLElement | null>;
+  triggerRef: RefObject<HTMLElement | null>;
 };
 
 const DialogContext = createContext<DialogContextValue | null>(null);
@@ -49,7 +49,7 @@ function composeRefs<T>(...refs: Array<Ref<T> | undefined>) {
       if (typeof ref === "function") {
         ref(node);
       } else if (ref) {
-        (ref as MutableRefObject<T | null>).current = node;
+        (ref as RefObject<T | null>).current = node;
       }
     }
   };
