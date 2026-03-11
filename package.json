@@ -1,7 +1,7 @@
 {
   "name": "htmlplus-react",
   "version": "0.1.0",
-  "description": "React dialog primitives built on the native dialog element with a fallback mode.",
+  "description": "Reusable React primitives for building accessible UI components.",
   "license": "UNLICENSED",
   "type": "module",
   "files": [
