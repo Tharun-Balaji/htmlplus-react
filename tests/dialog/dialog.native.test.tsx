@@ -1,7 +1,12 @@
 import { cleanup, fireEvent, screen } from "@testing-library/react";
 import { afterEach, describe, expect, it } from "vitest";
 
-import { closeDialog, mockDialogSupport, openDialog, renderDialog } from "./dialog-test-utils";
+import {
+  closeDialog,
+  mockDialogSupport,
+  openDialog,
+  renderDialog
+} from "./dialog-test-utils";
 
 describe("Dialog native mode", () => {
   afterEach(() => {
@@ -19,7 +24,9 @@ describe("Dialog native mode", () => {
 
   it("renders the content through a native dialog element", async () => {
     const support = mockDialogSupport(true);
-    const { user, container } = renderDialog({ contentClassName: "native-content" });
+    const { user, container } = renderDialog({
+      contentClassName: "native-content"
+    });
 
     await openDialog(user);
 
@@ -109,7 +116,10 @@ describe("Dialog native mode", () => {
     const dialog = container.querySelector("dialog");
     expect(dialog).toBeTruthy();
 
-    fireEvent(dialog as Element, new Event("cancel", { bubbles: true, cancelable: true }));
+    fireEvent(
+      dialog as Element,
+      new Event("cancel", { bubbles: true, cancelable: true })
+    );
 
     expect(onOpenChange).toHaveBeenCalledWith(false);
 

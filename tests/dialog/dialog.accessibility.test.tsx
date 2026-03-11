@@ -28,7 +28,9 @@ describe.each([
     const support = mockDialogSupport(supported);
     renderDialog({ defaultOpen: true });
 
-    expect(screen.getByRole("dialog", { name: "My Dialog" })).toBeInTheDocument();
+    expect(
+      screen.getByRole("dialog", { name: "My Dialog" })
+    ).toBeInTheDocument();
 
     support.mockRestore();
   });
@@ -58,7 +60,9 @@ describe.each([
     const support = mockDialogSupport(supported);
     renderDialog({ defaultOpen: true });
 
-    expect(screen.getByRole("button", { name: "Close Dialog" })).toBeInTheDocument();
+    expect(
+      screen.getByRole("button", { name: "Close Dialog" })
+    ).toBeInTheDocument();
 
     support.mockRestore();
   });
