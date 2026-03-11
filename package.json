@@ -1,15 +1,28 @@
 {
   "name": "htmlplus-react",
-  "version": "0.0.0",
-  "private": true,
+  "version": "0.1.0",
+  "description": "React dialog primitives built on the native dialog element with a fallback mode.",
+  "license": "UNLICENSED",
   "type": "module",
+  "files": [
+    "dist"
+  ],
+  "exports": {
+    ".": {
+      "types": "./dist/index.d.ts",
+      "import": "./dist/index.js"
+    }
+  },
+  "types": "./dist/index.d.ts",
   "scripts": {
+    "build": "tsc -p tsconfig.build.json",
     "format": "prettier --write .",
     "format:check": "prettier --check .",
     "lint": "eslint . --max-warnings=0",
     "test": "vitest run",
     "test:watch": "vitest",
-    "typecheck": "tsc --noEmit"
+    "typecheck": "tsc --noEmit",
+    "prepublishOnly": "npm run lint && npm run test && npm run typecheck && npm run build"
   },
   "peerDependencies": {
     "react": "^18.2.0 || ^19.0.0",

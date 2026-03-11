@@ -1,6 +1,7 @@
 import {
   Children,
   type ComponentPropsWithoutRef,
+  type DialogHTMLAttributes,
   type HTMLAttributes,
   type ReactElement,
   type ReactNode,
@@ -59,20 +60,25 @@ type SlotProps<T extends HTMLElement> = HTMLAttributes<T> & {
   children: ReactNode;
 };
 
+type SlotCloneProps<T extends HTMLElement> = HTMLAttributes<T> & {
+  className?: string;
+  ref?: Ref<T>;
+};
+
 function renderAsChild<T extends HTMLElement>(
   children: ReactNode,
   props: SlotProps<T>,
   ref?: Ref<T>
 ) {
-  const child = Children.only(children);
+  const child = Children.only(children) as ReactElement<SlotCloneProps<T>>;
 
   if (!isValidElement(child)) {
     throw new Error("`asChild` requires a single valid element child.");
   }
 
-  const childProps = child.props as HTMLAttributes<T> & { className?: string };
+  const childProps = child.props;
 
-  return cloneElement(child as ReactElement, {
+  return cloneElement(child, {
     ...props,
     ...childProps,
     className: [props.className, childProps.className]
@@ -82,7 +88,7 @@ function renderAsChild<T extends HTMLElement>(
       props.onClick?.(event);
       childProps.onClick?.(event);
     },
-    ref: composeRefs(ref, (child as ReactElement & { ref?: Ref<T> }).ref)
+    ref
   });
 }
 
@@ -183,7 +189,7 @@ const DialogTrigger = forwardRef<HTMLElement, ButtonLikeProps>(
   }
 );
 
-type ContentProps = ComponentPropsWithoutRef<"div">;
+type ContentProps = HTMLAttributes<HTMLElement>;
 
 const DialogContent = forwardRef<HTMLElement, ContentProps>(
   function DialogContent({ children, onKeyDown, ...props }, forwardedRef) {
@@ -234,9 +240,11 @@ const DialogContent = forwardRef<HTMLElement, ContentProps>(
     }
 
     if (context.mode === "native") {
+      const nativeProps = props as DialogHTMLAttributes<HTMLDialogElement>;
+
       return (
         <dialog
-          {...props}
+          {...nativeProps}
           ref={forwardedRef as Ref<HTMLDialogElement>}
           id={context.contentId}
           role="dialog"
@@ -250,7 +258,7 @@ const DialogContent = forwardRef<HTMLElement, ContentProps>(
             context.triggerRef.current?.focus();
           }}
           onKeyDown={(event) => {
-            onKeyDown?.(event);
+            onKeyDown?.(event as React.KeyboardEvent<HTMLElement>);
             if (event.key === "Escape") {
               context.setOpen(false);
               context.triggerRef.current?.focus();
